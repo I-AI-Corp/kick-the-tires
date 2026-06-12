@@ -1,0 +1,6 @@
+# Experiment: does create_pending_apply_check work on the free tier, and what
+# does the "Terrateam Apply" check do on PRs with no terraform changes?
+apply_requirements:
+  create_pending_apply_check: true
+  checks:
+    - tag_query: ""
