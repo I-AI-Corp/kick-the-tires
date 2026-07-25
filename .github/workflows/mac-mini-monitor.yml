@@ -1,0 +1,55 @@
+# Runs the Apple Canada refurbished Mac mini monitor on a schedule.
+#
+# CHANGE THE FREQUENCY HERE: edit the cron expression below (times are UTC).
+#   '*/30 * * * *'  every 30 minutes
+#   '0 * * * *'     every hour
+#   '0 */6 * * *'   every 6 hours
+#   '0 13 * * *'    once a day at 13:00 UTC (9am Toronto in summer)
+# Note: GitHub schedules are best-effort and can run several minutes late.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, SMS_TO_NUMBER
+# Optional repository variables: MAX_PRICE, ONLY_NEW, NOTIFY_WHEN_NONE
+
+name: Mac mini refurb monitor
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the message instead of sending an SMS
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Persists the seen-items list between runs so ONLY_NEW=true doesn't
+      # re-text the same inventory. Harmless when ONLY_NEW is unset.
+      - name: Restore seen-items state
+        uses: actions/cache@v4
+        with:
+          path: mac-mini-monitor/seen_items.json
+          key: mac-mini-seen-${{ github.run_id }}
+          restore-keys: mac-mini-seen-
+
+      - name: Check Apple CA refurb store
+        env:
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_FROM_NUMBER: ${{ secrets.TWILIO_FROM_NUMBER }}
+          SMS_TO_NUMBER: ${{ secrets.SMS_TO_NUMBER }}
+          MAX_PRICE: ${{ vars.MAX_PRICE }}
+          ONLY_NEW: ${{ vars.ONLY_NEW }}
+          NOTIFY_WHEN_NONE: ${{ vars.NOTIFY_WHEN_NONE }}
+        run: |
+          python3 mac-mini-monitor/check_refurb_mac_mini.py \
+            ${{ inputs.dry_run && '--dry-run' || '' }}
