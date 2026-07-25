@@ -35,3 +35,7 @@ override.tf.json
 # Ignore CLI configuration files
 .terraformrc
 terraform.rc
+
+# Mac mini monitor: local credentials and state
+mac-mini-monitor/monitor.env
+mac-mini-monitor/seen_items.json
